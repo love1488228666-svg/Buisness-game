@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crypto Tycoon — Трейдинг с комиссией 1%</title>
+<style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family: Arial, sans-serif; }
+    body {
+        background:#0d1220;
+        color:#e0e4f0;
+        min-height:100vh;
+        display:flex;
+        justify-content:center;
+        padding:12px;
+    }
+    .app {
+        max-width:760px;
+        width:100%;
+        background:#161d30;
+        border-radius:16px;
+        padding:16px;
+        border:1px solid #2a3550;
+    }
+    h1 {
+        text-align:center;
+        font-size:1.5rem;
+        color:#ffd966;
+        margin-bottom:12px;
+    }
+    .stats {
+        display:grid;
+        grid-template-columns:1fr 1fr;
+        gap:8px;
+        margin-bottom:14px;
+    }
+    .stat {
+        background:#1f2942;
+        border-radius:10px;
+        padding:8px 12px;
+    }
+    .stat .label { font-size:0.7rem; color:#8b9bc4; text-transform:uppercase; }
+    .stat .value { font-size:1.15rem; font-weight:bold; color:#ffd966; }
+    .tabs {
+        display:flex;
+        gap:6px;
+        margin-bottom:14px;
+    }
+    .tab {
+        flex:1;
+        background:#1f2942;
+        border:1px solid #2a3550;
+        border-radius:10px;
+        padding:10px;
+        text-align:center;
+        font-weight:bold;
+        font-size:0.9rem;
+        cursor:pointer;
+        color:#8b9bc4;
+        user-select:none;
+    }
+    .tab.active {
+        background:#2a3a60;
+        color:#ffd966;
+        border-color:#5c73a8;
+    }
+    .section { display:none; }
+    .section.active { display:block; }
+    button {
+        border:none;
+        border-radius:10px;
+        padding:10px 14px;
+        font-weight:bold;
+        font-size:0.9rem;
+        cursor:pointer;
+        color:#fff;
+        background:#2a3a60;
+        width:100%;
+        margin-top:8px;
+    }
+    button:hover { background:#35497a; }
+    button:disabled { opacity:0.4; cursor:not-allowed; }
+    button.green { background:#1d6b4a; }
+    button.green:hover { background:#248a5e; }
+    button.red { background:#8a3a3a; }
+    button.red:hover { background:#a54848; }
+    button.gold { background:#8a6d1d; }
+    button.gold:hover { background:#a88526; }
+    .clicker-btn {
+        font-size:1.4rem;
+        padding:40px 20px;
+        background:#3d2b6b;
+        border:2px solid #7e5cc4;
+        border-radius:16px;
+        margin-bottom:12px;
+    }
+    .clicker-btn:hover { background:#4d3785; }
+    .clicker-btn small { display:block; font-size:0.8rem; color:#b8a4e8; margin-top:6px; }
+    .info-row {
+        display:flex;
+        justify-content:space-between;
+        background:#1f2942;
+        border-radius:8px;
+        padding:8px 12px;
+        margin-bottom:6px;
+        font-size:0.85rem;
+    }
+    .info-row strong { color:#ffd966; }
+    .card {
+        background:#1f2942;
+        border:1px solid #2a3550;
+        border-radius:12px;
+        padding:12px;
+        margin-bottom:10px;
+    }
+    .card h3 {
+        font-size:1rem;
+        margin-bottom:4px;
+        display:flex;
+        justify-content:space-between;
+    }
+    .card .level { color:#ffd966; }
+    .card .inc { color:#4ecca3; font-weight:bold; font-size:0.9rem; }
+    .card .desc { color:#8b9bc4; font-size:0.75rem; margin-bottom:4px; }
+
+    .coin-row {
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        background:#1f2942;
+        border:1px solid #2a3550;
+        border-radius:10px;
+        padding:12px;
+        margin-bottom:8px;
+        cursor:pointer;
+        transition:0.15s;
+    }
+    .coin-row:hover { background:#2a3a60; border-color:#5c73a8; }
+    .coin-row .icon { font-size:1.6rem; margin-right:10px; }
+    .coin-row .info { flex:1; }
+    .coin-row .tick { font-weight:bold; color:#ffd966; font-size:1rem; }
+    .coin-row .name { font-size:0.7rem; color:#8b9bc4; }
+    .coin-row .data { text-align:right; }
+    .coin-row .price { font-weight:bold; font-size:1rem; }
+    .coin-row .chg { font-size:0.75rem; }
+    .coin-row .owned { font-size:0.7rem; color:#8b9bc4; }
+    .arrow { color:#5c73a8; font-size:1.2rem; margin-left:8px; }
+
+    .coin-header {
+        display:flex;
+        align-items:center;
+        gap:12px;
+        margin-bottom:12px;
+    }
+    .back-btn {
+        width:auto;
+        margin:0;
+        padding:8px 14px;
+        background:#2a3a60;
+        font-size:0.85rem;
+        flex:none;
+    }
+    .coin-title { font-size:1.3rem; font-weight:bold; color:#ffd966; }
+    .coin-subtitle { font-size:0.75rem; color:#8b9bc4; }
+    .big-price { text-align:center; margin:14px 0; }
+    .big-price .val { font-size:2.4rem; font-weight:bold; color:#ffd966; }
+    .big-price .chg { font-size:1rem; font-weight:bold; }
+    .chart {
+        height:120px;
+        display:flex;
+        align-items:flex-end;
+        gap:3px;
+        background:#0f1628;
+        border-radius:12px;
+        padding:10px;
+        margin-bottom:14px;
+        border:1px solid #2a3550;
+    }
+    .chart .bar {
+        flex:1;
+        border-radius:3px 3px 0 0;
+        min-height:3px;
+        transition:height 0.3s;
+    }
+    .pos-info {
+        display:grid;
+        grid-template-columns:1fr 1fr 1fr;
+        gap:8px;
+        margin-bottom:14px;
+    }
+    .pos-info .box {
+        background:#1f2942;
+        border-radius:10px;
+        padding:8px;
+        text-align:center;
+    }
+    .pos-info .box .lbl { font-size:0.65rem; color:#8b9bc4; text-transform:uppercase; }
+    .pos-info .box .v { font-size:0.95rem; font-weight:bold; color:#ffd966; }
+
+    .trade-btns {
+        display:grid;
+        grid-template-columns:1fr 1fr;
+        gap:10px;
+    }
+    .trade-btns button {
+        padding:20px 10px;
+        font-size:1.1rem;
+        margin:0;
+    }
+    .trade-btns button small {
+        display:block;
+        font-size:0.7rem;
+        font-weight:normal;
+        opacity:0.85;
+        margin-top:4px;
+    }
+    .quick-amounts {
+        display:grid;
+        grid-template-columns:repeat(4,1fr);
+        gap:6px;
+        margin-top:10px;
+    }
+    .quick-amounts button {
+        margin:0;
+        padding:8px 4px;
+        font-size:0.8rem;
+        background:#1f2942;
+        border:1px solid #2a3550;
+    }
+    .quick-amounts button:hover { background:#2a3a60; }
+    .quick-amounts button.active { background:#8a6d1d; border-color:#ffd966; }
+
+    /* Инфо о комиссии */
+    .fee-info {
+        background:#2a1f1f;
+        border:1px solid #6b3a3a;
+        border-radius:10px;
+        padding:10px 12px;
+        margin-top:12px;
+        font-size:0.78rem;
+        color:#e0a0a0;
+        text-align:center;
+    }
+    .fee-info strong { color:#ff8888; }
+
+    .pos { color:#4ecca3; }
+    .neg { color:#e05a5a; }
+    .footer { text-align:center; font-size:0.7rem; color:#4a5a7a; margin-top:12px; }
+</style>
+</head>
+<body>
+<div class="app">
+    <h1>₿ Crypto Tycoon</h1>
+
+    <div class="stats">
+        <div class="stat"><div class="label">Баланс</div><div class="value" id="usd">$0</div></div>
+        <div class="stat"><div class="label">Портфель</div><div class="value" id="port">$0</div></div>
+    </div>
+
+    <div class="tabs" id="mainTabs">
+        <div class="tab active" data-tab="clicker">👆 Кликер</div>
+        <div class="tab" data-tab="biz">🏭 Бизнесы</div>
+        <div class="tab" data-tab="market">📈 Рынок</div>
+    </div>
+
+    <div class="section active" id="sec-clicker">
+        <button class="clicker-btn" id="clickBtn">💵 КЛИКНУТЬ<small>+<span id="clickVal">$1.00</span></small></button>
+        <div class="info-row"><span>Кликов:</span> <strong id="clickCount">0</strong></div>
+        <div class="info-row"><span>Заработано кликами:</span> <strong id="clickEarn">$0.00</strong></div>
+        <button class="gold" id="clickUpBtn">⚡ Усилить клик</button>
+    </div>
+
+    <div class="section" id="sec-biz">
+        <div class="card">
+            <h3>⛏️ Майнинг <span class="level" id="mineLvl">Ур. 1</span></h3>
+            <div class="inc" id="mineInc">$0.00/сек</div>
+            <button class="gold" id="mineUpBtn">⚡ Апгрейд майнинга</button>
+        </div>
+        <div id="bizList"></div>
+    </div>
+
+    <div class="section" id="sec-market">
+        <div id="coinList"></div>
+    </div>
+
+    <div class="section" id="sec-coin">
+        <div class="coin-header">
+            <button class="back-btn" id="backBtn">← Назад</button>
+            <div>
+                <div class="coin-title" id="coinTitle">₿ BTC</div>
+                <div class="coin-subtitle" id="coinSub">Bitcoin</div>
+            </div>
+        </div>
+
+        <div class="big-price">
+            <div class="val" id="coinPrice">$0</div>
+            <div class="chg" id="coinChg">+0%</div>
+        </div>
+
+        <div class="chart" id="coinChart"></div>
+
+        <div class="pos-info">
+            <div class="box"><div class="lbl">В наличии</div><div class="v" id="coinOwned">0</div></div>
+            <div class="box"><div class="lbl">Средняя</div><div class="v" id="coinAvg">$0</div></div>
+            <div class="box"><div class="lbl">P&L</div><div class="v" id="coinPnl">$0</div></div>
+        </div>
+
+        <div class="quick-amounts" id="quickAmounts">
+            <button data-amt="1" class="active">×1</button>
+            <button data-amt="5">×5</button>
+            <button data-amt="10">×10</button>
+            <button data-amt="max">MAX</button>
+        </div>
+
+        <div class="trade-btns" style="margin-top:12px;">
+            <button class="green" id="tradeBuy">🟢 КУПИТЬ<small id="buyLabel">1 шт</small></button>
+            <button class="red" id="tradeSell">🔴 ПРОДАТЬ<small id="sellLabel">1 шт</small></button>
+        </div>
+
+        <!-- Инфо о комиссии при продаже -->
+        <div class="fee-info" id="feeInfo">
+            💸 Комиссия за продажу: <strong>1%</strong> (получите <strong id="feeNet">$0.00</strong>)
+        </div>
+    </div>
+
+    <div class="footer">Кликай · Майни · Трейди</div>
+</div>
+
+<script>
+(function(){
+    const CFG = {
+        startUSD: 500,
+        priceUpdate: 2000,
+        clickBase: 1,
+        clickUpBase: 50,
+        clickUpMult: 1.6,
+        historyLength: 30,
+        sellFee: 0.01,   // 1% комиссия при продаже
+    };
+
+    const COIN_DEFS = [
+        {t:'BTC',  n:'Bitcoin',     p:42000, v:0.08, icon:'₿'},
+        {t:'ETH',  n:'Ethereum',    p:2200,  v:0.12, icon:'Ξ'},
+        {t:'GAME', n:'PixelPlay',   p:12,    v:0.30, icon:'🎮'},
+        {t:'FOOD', n:'FreshFoods',  p:28,    v:0.10, icon:'🍔'},
+        {t:'OIL',  n:'PetroMax',    p:45,    v:0.18, icon:'🛢️'},
+        {t:'BANK', n:'Global Bank', p:85,    v:0.08, icon:'🏦'},
+        {t:'TECH', n:'TechNova',    p:150,   v:0.15, icon:'💻'},
+        {t:'GOLD', n:'Aurum Corp',  p:320,   v:0.06, icon:'🥇'},
+        {t:'CHIP', n:'SiliconCore', p:540,   v:0.20, icon:'🔌'},
+        {t:'AI',   n:'NeuralWorks', p:950,   v:0.25, icon:'🤖'},
+        {t:'SPACE',n:'StarLine',    p:1250,  v:0.28, icon:'🚀'},
+        {t:'CRYPTO',n:'Cryptobank', p:2400,  v:0.35, icon:'🏛️'},
+    ];
+
+    let s = {
+        usd: CFG.startUSD,
+        mining: 1,
+        clickPower: 1,
+        clickCount: 0,
+        clickEarn: 0,
+        biz: [
+            {id:'asic', name:'ASIC-ферма', base:0.000008, lvl:0, cost:800},
+            {id:'cloud', name:'Облако', base:0.000012, lvl:0, cost:1800},
+            {id:'pool', name:'Майнинг-пул', base:0.000018, lvl:0, cost:3200},
+        ],
+        coins: COIN_DEFS.map(x => ({
+            ...x,
+            price: x.p,
+            lastPrice: x.p,
+            history: [x.p],
+            owned: 0,
+            avg: 0,
+        })),
+        activeCoin: null,
+        tradeAmount: 1,
+    };
+
+    const $ = id => document.getElementById(id);
+    const usdEl=$('usd'), portEl=$('port'),
+          clickValEl=$('clickVal'), clickCountEl=$('clickCount'), clickEarnEl=$('clickEarn'),
+          mineLvlEl=$('mineLvl'), mineIncEl=$('mineInc'),
+          bizList=$('bizList'), coinList=$('coinList');
+
+    const usd = v => '$' + v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+    function switchTab(name){
+        document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+        document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
+        const tab = document.querySelector(`.tab[data-tab="${name}"]`);
+        if (tab) tab.classList.add('active');
+        const sec = $('sec-' + name);
+        if (sec) sec.classList.add('active');
+    }
+
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.onclick = () => {
+            s.activeCoin = null;
+            switchTab(tab.dataset.tab);
+            updateUI();
+        };
+    });
+
+    $('backBtn').onclick = () => {
+        s.activeCoin = null;
+        switchTab('market');
+        updateUI();
+    };
+
+    function totalIncomeBTC(){
+        let r = 0.000015 * s.mining;
+        s.biz.forEach(b => r += b.base * b.lvl);
+        return r;
+    }
+    function incomeUSD(){
+        const btc = s.coins.find(c => c.t === 'BTC');
+        return totalIncomeBTC() * btc.price;
+    }
+    function portValue(){
+        return s.coins.reduce((a,x) => a + x.owned * x.price, 0);
+    }
+
+    function updateUI(){
+        usdEl.textContent = usd(s.usd);
+        portEl.textContent = usd(portValue());
+
+        clickValEl.textContent = usd(s.clickPower);
+        clickCountEl.textContent = s.clickCount;
+        clickEarnEl.textContent = usd(s.clickEarn);
+        const cu = clickUpCost();
+        $('clickUpBtn').textContent = `⚡ Усилить клик (${usd(cu)})`;
+        $('clickUpBtn').disabled = s.usd < cu;
+
+        mineLvlEl.textContent = 'Ур. ' + s.mining;
+        mineIncEl.textContent = usd(incomeUSD()) + '/сек';
+        const mu = 150 * Math.pow(1.7, s.mining - 1);
+        $('mineUpBtn').textContent = `⚡ Апгрейд майнинга (${usd(mu)})`;
+        $('mineUpBtn').disabled = s.usd < mu;
+
+        renderBiz();
+        renderCoinList();
+        if (s.activeCoin) renderCoinScreen();
+    }
+
+    function renderBiz(){
+        bizList.innerHTML = '';
+        s.biz.forEach(b => {
+            const cost = b.cost * Math.pow(2.2, b.lvl);
+            const btc = s.coins.find(c => c.t === 'BTC');
+            const inc = b.base * b.lvl * btc.price;
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.innerHTML = `
+                <h3>${b.name} <span class="level">Ур. ${b.lvl}</span></h3>
+                <div class="inc">${usd(inc)}/сек</div>
+                <button class="gold" data-biz="${b.id}" ${s.usd < cost ? 'disabled' : ''}>
+                    Купить (${usd(cost)})
+                </button>
+            `;
+            bizList.appendChild(div);
+        });
+        document.querySelectorAll('[data-biz]').forEach(btn => {
+            btn.onclick = () => {
+                const b = s.biz.find(x => x.id === btn.dataset.biz);
+                const cost = b.cost * Math.pow(2.2, b.lvl);
+                if (s.usd >= cost){
+                    s.usd -= cost;
+                    b.lvl++;
+                    updateUI();
+                }
+            };
+        });
+    }
+
+    function renderCoinList(){
+        coinList.innerHTML = '';
+        s.coins.forEach(c => {
+            const chg = ((c.price - c.lastPrice) / c.lastPrice) * 100;
+            const cls = chg >= 0 ? 'pos' : 'neg';
+            const sign = chg >= 0 ? '+' : '';
+            const div = document.createElement('div');
+            div.className = 'coin-row';
+            div.innerHTML = `
+                <div class="icon">${c.icon}</div>
+                <div class="info">
+                    <div class="tick">${c.t}</div>
+                    <div class="name">${c.n}</div>
+                </div>
+                <div class="data">
+                    <div class="price">${usd(c.price)}</div>
+                    <div class="chg ${cls}">${sign}${chg.toFixed(1)}%</div>
+                    <div class="owned">${c.owned} шт</div>
+                </div>
+                <div class="arrow">›</div>
+            `;
+            div.onclick = () => openCoin(c.t);
+            coinList.appendChild(div);
+        });
+    }
+
+    function openCoin(ticker){
+        s.activeCoin = ticker;
+        s.tradeAmount = 1;
+        switchTab('coin');
+        document.querySelectorAll('#quickAmounts button').forEach(b => {
+            b.classList.toggle('active', b.dataset.amt === '1');
+        });
+        renderCoinScreen();
+    }
+
+    function getActiveCoin(){
+        return s.coins.find(c => c.t === s.activeCoin);
+    }
+
+    function renderCoinScreen(){
+        const c = getActiveCoin();
+        if (!c) return;
+
+        $('coinTitle').textContent = c.icon + ' ' + c.t;
+        $('coinSub').textContent = c.n;
+        $('coinPrice').textContent = usd(c.price);
+
+        const chg = ((c.price - c.lastPrice) / c.lastPrice) * 100;
+        const chgEl = $('coinChg');
+        chgEl.textContent = (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%';
+        chgEl.className = 'chg ' + (chg >= 0 ? 'pos' : 'neg');
+
+        const chart = $('coinChart');
+        chart.innerHTML = '';
+        const h = c.history;
+        const max = Math.max(...h), min = Math.min(...h);
+        const range = max - min || 1;
+        h.forEach((p, i) => {
+            const bar = document.createElement('div');
+            bar.className = 'bar';
+            const height = ((p - min) / range) * 90 + 6;
+            bar.style.height = height + 'px';
+            if (i > 0){
+                bar.style.background = p >= h[i-1] ? '#4ecca3' : '#e05a5a';
+            } else {
+                bar.style.background = '#5c73a8';
+            }
+            chart.appendChild(bar);
+        });
+
+        $('coinOwned').textContent = c.owned;
+        $('coinAvg').textContent = c.owned > 0 ? usd(c.avg) : '—';
+        const pnl = c.owned > 0 ? (c.price - c.avg) * c.owned : 0;
+        const pnlEl = $('coinPnl');
+        pnlEl.textContent = usd(pnl);
+        pnlEl.className = 'v ' + (pnl >= 0 ? 'pos' : 'neg');
+
+        updateTradeLabels();
+        updateFeeInfo();
+    }
+
+    function updateTradeLabels(){
+        const c = getActiveCoin();
+        if (!c) return;
+        let amt = s.tradeAmount;
+        if (amt === 'max'){
+            const maxBuy = Math.floor(s.usd / c.price);
+            $('buyLabel').textContent = 'макс ' + maxBuy + ' шт';
+            $('sellLabel').textContent = 'макс ' + c.owned + ' шт';
+        } else {
+            $('buyLabel').textContent = amt + ' шт';
+            $('sellLabel').textContent = amt + ' шт';
+        }
+        $('tradeBuy').disabled = s.usd < c.price;
+        $('tradeSell').disabled = c.owned < 1;
+    }
+
+    // Обновление инфо о комиссии
+    function updateFeeInfo(){
+        const c = getActiveCoin();
+        if (!c) return;
+        let amt = s.tradeAmount;
+        if (amt === 'max') amt = c.owned;
+        const gross = amt * c.price;
+        const net = gross * (1 - CFG.sellFee);
+        $('feeNet').textContent = usd(net);
+    }
+
+    document.querySelectorAll('#quickAmounts button').forEach(btn => {
+        btn.onclick = () => {
+            const amt = btn.dataset.amt;
+            s.tradeAmount = amt === 'max' ? 'max' : parseInt(amt);
+            document.querySelectorAll('#quickAmounts button').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            updateTradeLabels();
+            updateFeeInfo();
+        };
+    });
+
+    // ---------- ТРЕЙДИНГ ----------
+    $('tradeBuy').onclick = () => {
+        const c = getActiveCoin();
+        if (!c) return;
+        let amt = s.tradeAmount === 'max' ? Math.floor(s.usd / c.price) : s.tradeAmount;
+        amt = Math.min(amt, Math.floor(s.usd / c.price));
+        if (amt < 1) return;
+        const total = amt * c.price;
+        s.usd -= total;
+        const newAvg = (c.avg * c.owned + total) / (c.owned + amt);
+        c.owned += amt;
+        c.avg = newAvg;
+        updateUI();
+        renderCoinScreen();
+    };
+
+    $('tradeSell').onclick = () => {
+        const c = getActiveCoin();
+        if (!c) return;
+        let amt = s.tradeAmount === 'max' ? c.owned : s.tradeAmount;
+        amt = Math.min(amt, c.owned);
+        if (amt < 1) return;
+        // === КОМИССИЯ 1% ПРИ ПРОДАЖЕ ===
+        const gross = amt * c.price;
+        const net = gross * (1 - CFG.sellFee); // вычитаем 1%
+        s.usd += net;
+        c.owned -= amt;
+        if (c.owned === 0) c.avg = 0;
+        updateUI();
+        renderCoinScreen();
+    };
+
+    // ---------- КЛИКЕР ----------
+    function clickUpCost(){
+        return CFG.clickUpBase * Math.pow(CFG.clickUpMult, s.clickPower - 1);
+    }
+    $('clickBtn').onclick = (e) => {
+        s.usd += s.clickPower;
+        s.clickEarn += s.clickPower;
+        s.clickCount++;
+        const pop = document.createElement('div');
+        pop.textContent = '+' + usd(s.clickPower);
+        pop.style.cssText = `position:fixed;left:${e.clientX-20}px;top:${e.clientY-20}px;
+            color:#ffd966;font-weight:bold;font-size:1.3rem;pointer-events:none;
+            text-shadow:0 2px 8px #000;transition:all 0.7s;z-index:999;`;
+        document.body.appendChild(pop);
+        requestAnimationFrame(() => {
+            pop.style.transform = 'translateY(-60px)';
+            pop.style.opacity = '0';
+        });
+        setTimeout(() => pop.remove(), 700);
+        updateUI();
+    };
+    $('clickUpBtn').onclick = () => {
+        const c = clickUpCost();
+        if (s.usd < c) return;
+        s.usd -= c;
+        s.clickPower = Math.round((s.clickPower + 1) * 100) / 100;
+        updateUI();
+    };
+    $('mineUpBtn').onclick = () => {
+        const c = 150 * Math.pow(1.7, s.mining - 1);
+        if (s.usd < c) return;
+        s.usd -= c;
+        s.mining++;
+        updateUI();
+    };
+
+    function updatePrices(){
+        s.coins.forEach(c => {
+            c.lastPrice = c.price;
+            const chg = (Math.random() - 0.48) * 2 * c.v;
+            c.price = Math.max(0.5, c.price * (1 + chg));
+            c.history.push(c.price);
+            if (c.history.length > CFG.historyLength) c.history.shift();
+        });
+        updateUI();
+    }
+
+    setInterval(() => {
+        const btcCoin = s.coins.find(c => c.t === 'BTC');
+        if (btcCoin){
+            btcCoin.owned += totalIncomeBTC();
+        }
+        updateUI();
+    }, 1000);
+
+    setInterval(updatePrices, 2000);
+
+    updateUI();
+})();
+</script>
+</body>
+</html>
